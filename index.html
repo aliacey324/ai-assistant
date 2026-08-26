@@ -3,62 +3,173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Assistant</title>
-  <link rel="stylesheet" href="style.css">
+  <title>책모아 - 도서 추천 & 구매</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app">
-    <header>
-      <div class="header-content">
-        <div class="logo">
-          <div class="logo-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/>
-            </svg>
-          </div>
-          <h1>AI Assistant</h1>
-        </div>
-        <button id="clearBtn" title="대화 지우기">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-          </svg>
-        </button>
-      </div>
-    </header>
 
-    <main id="chatContainer">
-      <div id="messages"></div>
-      <div id="welcomeScreen">
-        <div class="welcome-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"/>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#" id="brandBtn">
+        <span class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
           </svg>
-        </div>
-        <h2>AI Assistant에 오신 것을 환영합니다</h2>
-        <p>무엇이든 물어보세요. 도와드리겠습니다.</p>
-        <div class="suggestions">
-          <button class="suggestion-btn" data-prompt="오늘 날씨에 대해 알려줘">오늘 날씨에 대해 알려줘</button>
-          <button class="suggestion-btn" data-prompt="Python으로 간단한 웹 크롤러 만들어줘">Python 웹 크롤러 만들어줘</button>
-          <button class="suggestion-btn" data-prompt="프로덕티비티 팁 5가지 알려줘">프로덕티비티 팁 알려줘</button>
-          <button class="suggestion-btn" data-prompt="React와 Vue의 차이점을 비교해줘">React vs Vue 비교해줘</button>
-        </div>
-      </div>
-    </main>
+        </span>
+        <span class="brand-name">책모아</span>
+      </a>
+      <button class="cart-btn" id="cartBtn" aria-label="장바구니 열기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"/>
+          <circle cx="20" cy="21" r="1"/>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+        </svg>
+        <span class="cart-badge hidden" id="cartBadge">0</span>
+      </button>
+    </div>
+  </header>
 
-    <footer>
-      <div class="input-container">
-        <textarea id="userInput" placeholder="메시지를 입력하세요..." rows="1"></textarea>
-        <button id="sendBtn" title="전송">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
-          </svg>
-        </button>
+  <section class="hero">
+    <div class="container hero-inner">
+      <h1>이번 주, 어떤 책을 읽을까요?</h1>
+      <p class="hero-sub">책모아에서 책을 검색하고 추천을 받아 바로 구매하세요.</p>
+      <form class="search-form" id="searchForm">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="책 제목, 저자, 주제로 검색..." autocomplete="off">
+        <button type="submit" class="search-submit">검색</button>
+      </form>
+      <div class="trending">
+        <span class="trending-label">인기 검색어</span>
+        <button class="chip" data-q="파친코">파친코</button>
+        <button class="chip" data-q="자기계발">자기계발</button>
+        <button class="chip" data-q="경제">경제</button>
+        <button class="chip" data-q="여행 에세이">여행 에세이</button>
+        <button class="chip" data-q="소설">소설</button>
       </div>
-      <p class="footer-text">AI Assistant — 무료 AI 모델 사용</p>
-    </footer>
+    </div>
+  </section>
+
+  <main class="container">
+    <nav class="category-nav" id="categoryNav">
+      <button class="cat-btn active" data-id="all">전체</button>
+      <button class="cat-btn" data-id="fiction">소설</button>
+      <button class="cat-btn" data-id="self">자기계발</button>
+      <button class="cat-btn" data-id="business">경제/경영</button>
+      <button class="cat-btn" data-id="science">IT/과학</button>
+      <button class="cat-btn" data-id="history">역사</button>
+      <button class="cat-btn" data-id="travel">여행</button>
+      <button class="cat-btn" data-id="essay">에세이</button>
+    </nav>
+
+    <div class="result-head">
+      <h2 id="resultTitle">추천 도서</h2>
+      <span class="result-count" id="resultCount"></span>
+    </div>
+
+    <div id="bookGrid" class="book-grid"></div>
+
+    <div id="loading" class="loading hidden">
+      <span class="spinner"></span>
+      <p>책을 찾는 중입니다...</p>
+    </div>
+
+    <div id="emptyState" class="empty-state hidden">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.35-4.35"/>
+      </svg>
+      <p>검색 결과가 없습니다. 다른 검색어를 입력해보세요.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>책모아 - 도서 데이터는 Google Books API에서 제공됩니다.</p>
+    </div>
+  </footer>
+
+  <div id="cartOverlay" class="overlay hidden"></div>
+
+  <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
+    <div class="cart-header">
+      <h3>장바구니</h3>
+      <button class="icon-btn" id="closeCartBtn" aria-label="장바구니 닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="cart-body" id="cartItems"></div>
+    <div class="cart-empty hidden" id="cartEmpty">
+      <p>장바구니가 비어 있습니다.</p>
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total-row">
+        <span>총 결제 금액</span>
+        <span class="cart-total" id="cartTotal">0원</span>
+      </div>
+      <button class="checkout-btn" id="checkoutBtn">결제하기</button>
+    </div>
+  </aside>
+
+  <div id="detailModal" class="modal-overlay hidden">
+    <div class="modal" id="detailContent"></div>
   </div>
+
+  <div id="checkoutModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>주문/결제</h3>
+        <button class="icon-btn" id="closeCheckoutBtn" aria-label="결제 닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="checkoutSummary" class="checkout-summary"></div>
+        <form id="checkoutForm">
+          <label>이름
+            <input type="text" id="coName" required placeholder="홍길동">
+          </label>
+          <label>연락처
+            <input type="tel" id="coPhone" required placeholder="010-0000-0000">
+          </label>
+          <label>주소
+            <input type="text" id="coAddress" required placeholder="서울시 강남구 ...">
+          </label>
+          <label>요청사항 (선택)
+            <textarea id="coNote" rows="2" placeholder="배송 요청사항을 입력하세요"></textarea>
+          </label>
+          <button type="submit" class="checkout-btn full">주문 완료</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="successModal" class="modal-overlay hidden">
+    <div class="modal modal-success">
+      <div class="success-icon">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <path d="M22 4 12 14.01l-3-3"/>
+        </svg>
+      </div>
+      <h3>주문이 완료되었습니다!</h3>
+      <p>주문해주셔서 감사합니다. 배송 안내를 곧 알려드리겠습니다.</p>
+      <button class="checkout-btn" id="successOkBtn">확인</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
   <script src="script.js"></script>
 </body>
 </html>
