@@ -1,546 +1,585 @@
-const API_URL = 'https://www.googleapis.com/books/v1/volumes';
+/* ================= 명리사주 - 사주 분석 ================= */
 
-const CATEGORIES = {
-  all:      { label: '추천 도서',    query: '베스트셀러' },
-  fiction:  { label: '소설',         query: 'subject:fiction' },
-  self:     { label: '자기계발',     query: '자기계발' },
-  business: { label: '경제/경영',    query: '경제 경영' },
-  science:  { label: 'IT/과학',      query: 'subject:computer science' },
-  history:  { label: '역사',         query: 'subject:history' },
-  travel:   { label: '여행',         query: '여행 에세이' },
-  essay:    { label: '에세이',       query: '에세이' }
+/* ---------- 기본 테이블 ---------- */
+const GAN = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
+const GAN_ELEM = ['목', '목', '화', '화', '토', '토', '금', '금', '수', '수'];
+const GAN_POLAR = ['양', '음', '양', '음', '양', '음', '양', '음', '양', '음'];
+
+const ZHI = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
+const ZHI_ELEM = ['수', '토', '목', '목', '토', '화', '화', '토', '금', '금', '토', '수'];
+const ZHI_POLAR = ['양', '음', '양', '음', '양', '음', '양', '음', '양', '음', '양', '음'];
+const ZHI_ANIMAL = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+const ZHI_HIDDEN = ['계', '기', '갑', '을', '무', '병', '정', '기', '경', '신', '무', '임'];
+
+const ELEMS = ['목', '화', '토', '금', '수'];
+const ELEM_HAN = { 목: '木', 화: '火', 토: '土', 금: '金', 수: '水' };
+const ELEM_COLOR = { 목: '#2e7d32', 화: '#d84315', 토: '#8d6e63', 금: '#455a64', 수: '#1565c0' };
+
+const ELEM_INFO = {
+  목: { keyword: '성장 · 계획 · 창의', direction: '동쪽', color: '초록', number: '3, 8', season: '봄', desc: '나무처럼 위로 뻗어가는 성장과 계획의 기운. 창의성과 진취심을 상징합니다.' },
+  화: { keyword: '열정 · 명예 · 표현', direction: '남쪽', color: '빨강', number: '2, 7', season: '여름', desc: '불처럼 타오르는 열정과 표현의 기운. 명예와 활동성을 상징합니다.' },
+  토: { keyword: '안정 · 신뢰 · 현실', direction: '중앙·남서', color: '노랑·갈색', number: '5, 0', season: '환절기', desc: '땅처럼 모든 것을 품는 안정과 신뢰의 기운. 현실 감각과 균형을 상징합니다.' },
+  금: { keyword: '의리 · 결단 · 구조', direction: '서쪽·북서', color: '흰색·은색', number: '4, 9', season: '가을', desc: '쇠처럼 단단한 의리와 결단의 기운. 구조와 원칙을 상징합니다.' },
+  수: { keyword: '지혜 · 유연 · 통찰', direction: '북쪽', color: '검정·파랑', number: '1, 6', season: '겨울', desc: '물처럼 흐르는 지혜와 유연함의 기운. 통찰과 적응력을 상징합니다.' }
 };
 
-const FALLBACK_BOOKS = [
-  { id: 'fb-1',  category: 'fiction', title: '파친코 1', authors: '이민진', price: 16000, rating: 4.6, ratingsCount: 520, publisher: '인플루엔셜', publishedDate: '2022-07-19', pageCount: 528, description: '일제강점기 조선에서 일본으로, 그리고 미국으로 떠나온 4대에 걸친 이민 가족의 이야기. 사랑과 역사, 생존의 파노라마.' },
-  { id: 'fb-2',  category: 'fiction', title: '아몬드', authors: '손원평', price: 14000, rating: 4.5, ratingsCount: 480, publisher: '창비', publishedDate: '2017-03-31', pageCount: 256, description: '감정을 느끼지 못하는 소년 윤재가 세상과 마주하며 성장하는 이야기.' },
-  { id: 'fb-3',  category: 'fiction', title: '82년생 김지영', authors: '조남주', price: 13000, rating: 4.3, ratingsCount: 900, publisher: '민음사', publishedDate: '2016-10-14', pageCount: 192, description: '1982년생 평범한 여성 김지영의 삶을 통해 우리 사회의 성차별을 돌아보게 하는 소설.' },
-  { id: 'fb-4',  category: 'fiction', title: '불편한 편의점', authors: '김호연', price: 14000, rating: 4.5, ratingsCount: 700, publisher: '나무옆의자', publishedDate: '2021-04-20', pageCount: 272, description: '서울역 노숙인 독고가 편의점 야간 알바로 시작한 특별한 인연들. 따뜻한 웃음과 눈물의 이야기.' },
-  { id: 'fb-5',  category: 'fiction', title: '소년이 온다', authors: '한강', price: 15000, rating: 4.7, ratingsCount: 610, publisher: '창비', publishedDate: '2014-05-19', pageCount: 216, description: '1980년 5월 광주. 죽음과 상처 속에서도 인간의 존엄을 지키려는 이들의 이야기.' },
-  { id: 'fb-6',  category: 'fiction', title: '채식주의자', authors: '한강', price: 13000, rating: 4.4, ratingsCount: 550, publisher: '창비', publishedDate: '2007-10-30', pageCount: 248, description: '고기를 거부하며 시작된 영혜의 변화. 인간 내면의 폭력과 욕망을 그린 인터내셔널 부커상 수상작.' },
-  { id: 'fb-7',  category: 'fiction', title: '미드나잇 라이브러리', authors: '매트 헤이그', price: 16000, rating: 4.4, ratingsCount: 380, publisher: '인플루엔셜', publishedDate: '2021-04-20', pageCount: 436, description: '삶을 후회하는 노라가 죽음과 삶 사이의 도서관에서 다른 선택을 한 삶들을 살아보는 판타지 소설.' },
-  { id: 'fb-8',  category: 'fiction', title: '데미안', authors: '헤르만 헤세', price: 9000, rating: 4.3, ratingsCount: 1200, publisher: '민음사', publishedDate: '2016-01-27', pageCount: 208, description: '소년 싱클레어가 자아를 찾아가는 성장 과정을 그린 고전.' },
-  { id: 'fb-9',  category: 'fiction', title: '인간 실격', authors: '다자이 오사무', price: 10000, rating: 4.2, ratingsCount: 800, publisher: '민음사', publishedDate: '2016-06-15', pageCount: 208, description: '인간의 조건을 견디지 못하는 한 남자의 자화상. 다자이 오사무의 대표작.' },
-  { id: 'fb-10', category: 'fiction', title: '노인과 바다', authors: '어니스트 헤밍웨이', price: 9000, rating: 4.3, ratingsCount: 950, publisher: '민음사', publishedDate: '2012-02-21', pageCount: 160, description: '노인 산티아고와 거대한 청새치의 사투. 인간의 존엄과 인내를 그린 노벨문학상 수상작.' },
-  { id: 'fb-11', category: 'self', title: '세이노의 가르침', authors: '세이노', price: 7200, rating: 4.8, ratingsCount: 1500, publisher: '데이원', publishedDate: '2023-03-02', pageCount: 256, description: '돈과 자산, 일과 삶에 대한 날카롭고 현실적인 조언을 담은 에세이.' },
-  { id: 'fb-12', category: 'self', title: '아주 작은 습관의 힘', authors: '제임스 클리어', price: 16000, rating: 4.6, ratingsCount: 880, publisher: '비즈니스북스', publishedDate: '2019-02-26', pageCount: 328, description: '1%의 작은 변화가 인생을 바꾼다. 습관 설계의 과학적 원리를 담은 자기계발 베스트셀러.' },
-  { id: 'fb-13', category: 'self', title: '미움받을 용기', authors: '기시미 이치로', price: 14000, rating: 4.5, ratingsCount: 1300, publisher: '인플루엔셜', publishedDate: '2014-11-17', pageCount: 288, description: '아들러 심리학을 바탕으로 한 청년과 철학자의 대화. 관계의 자유를 얻는 법.' },
-  { id: 'fb-14', category: 'self', title: '생각하라 그리고 부자가 되어라', authors: '나폴레온 힐', price: 15000, rating: 4.4, ratingsCount: 1100, publisher: '반니', publishedDate: '2018-08-20', pageCount: 400, description: '성공의 13가지 원칙을 담은 고전. 자기계발서의 원조로 불리는 책.' },
-  { id: 'fb-15', category: 'self', title: '그릿', authors: '앤절라 더크워스', price: 16000, rating: 4.3, ratingsCount: 600, publisher: '비즈니스북스', publishedDate: '2016-10-21', pageCount: 320, description: '재능보다 중요한 것은 열정과 끈기. 성공을 결정짓는 그릿의 힘을 파헤친 책.' },
-  { id: 'fb-16', category: 'self', title: '성공하는 사람들의 7가지 습관', authors: '스티븐 코비', price: 17000, rating: 4.4, ratingsCount: 980, publisher: '김영사', publishedDate: '2018-04-05', pageCount: 528, description: '개인의 효과성을 높이는 7가지 습관. 전 세계가 사랑한 자기계발의 고전.' },
-  { id: 'fb-17', category: 'self', title: '1cm 다이빙', authors: '태수, 은나', price: 15000, rating: 4.6, ratingsCount: 700, publisher: '아르테', publishedDate: '2020-05-04', pageCount: 296, description: '현재 삶에서 1cm만 더 다이빙해보라. 위로와 용기를 주는 에세이.' },
-  { id: 'fb-18', category: 'business', title: '부자 아빠 가난한 아빠', authors: '로버트 기요사키', price: 14000, rating: 4.3, ratingsCount: 1500, publisher: '민음인', publishedDate: '2018-12-20', pageCount: 336, description: '부자들의 돈과 투자에 대한 사고방식을 배우는 재테크 고전.' },
-  { id: 'fb-19', category: 'business', title: '트렌드 코리아 2024', authors: '김난도 외', price: 18000, rating: 4.2, ratingsCount: 500, publisher: '미래의창', publishedDate: '2023-10-05', pageCount: 384, description: '내년을 전망하는 10대 트렌드 키워드. 시장과 소비자를 이해하는 안내서.' },
-  { id: 'fb-20', category: 'business', title: '넛지', authors: '리처드 탈러, 캐스 선스타인', price: 17000, rating: 4.3, ratingsCount: 600, publisher: '리더스북', publishedDate: '2018-03-05', pageCount: 400, description: '선택 설계를 통해 더 나은 결정을 유도하는 넛지의 힘. 노벨경제학상 수상작.' },
-  { id: 'fb-21', category: 'business', title: '부의 추월차선', authors: '엠제이 드마코', price: 16000, rating: 4.5, ratingsCount: 550, publisher: '토네이도', publishedDate: '2018-05-10', pageCount: 368, description: '시간과 맞바꾸지 않는 부의 방정식. 경제적 자유를 위한 로드맵.' },
-  { id: 'fb-22', category: 'business', title: '경제학 콘서트', authors: '팀 하포드', price: 15000, rating: 4.2, ratingsCount: 400, publisher: '웅진지식하우스', publishedDate: '2018-11-05', pageCount: 328, description: '일상 속에서 만나는 경제 원리. 재미있는 이야기로 배우는 경제학.' },
-  { id: 'fb-23', category: 'business', title: '좋은 기업을 넘어 위대한 기업으로', authors: '짐 콜린스', price: 17000, rating: 4.3, ratingsCount: 450, publisher: '김영사', publishedDate: '2001-07-05', pageCount: 384, description: '우수 기업을 뛰어넘은 위대한 기업들의 공통점을 분석한 경영 고전.' },
-  { id: 'fb-24', category: 'business', title: '처음부터 다시 읽는 주식투자 무작정 따라하기', authors: '윤재수', price: 18000, rating: 4.3, ratingsCount: 300, publisher: '길벗', publishedDate: '2022-06-01', pageCount: 496, description: '주식 투자 기초부터 실전까지. 초보 투자자를 위한 실전 가이드.' },
-  { id: 'fb-25', category: 'science', title: '사피엔스', authors: '유발 하라리', price: 22000, rating: 4.7, ratingsCount: 1400, publisher: '김영사', publishedDate: '2015-11-24', pageCount: 636, description: '호모 사피엔스의 역사를 통해 인간과 문명의 본질을 통찰한 세계적 베스트셀러.' },
-  { id: 'fb-26', category: 'science', title: '코스모스', authors: '칼 세이건', price: 25000, rating: 4.8, ratingsCount: 1100, publisher: '사이언스북스', publishedDate: '2004-11-03', pageCount: 468, description: '우주의 기원과 인류의 운명을 아름답게 풀어낸 과학 고전.' },
-  { id: 'fb-27', category: 'science', title: '이기적 유전자', authors: '리처드 도킨스', price: 20000, rating: 4.5, ratingsCount: 900, publisher: '을유문화사', publishedDate: '2010-11-25', pageCount: 536, description: '유전자의 눈으로 본 진화와 생명의 기원. 현대 진화생물학의 고전.' },
-  { id: 'fb-28', category: 'science', title: '총, 균, 쇠', authors: '재레드 다이아몬드', price: 22000, rating: 4.6, ratingsCount: 1000, publisher: '문학사상', publishedDate: '2005-04-05', pageCount: 624, description: '문명의 차이는 환경과 지리에서 비롯됐다. 인류사의 큰 그림을 그리는 퓰리처상 수상작.' },
-  { id: 'fb-29', category: 'science', title: '혼자 공부하는 파이썬', authors: '윤인성', price: 24000, rating: 4.6, ratingsCount: 800, publisher: '한빛미디어', publishedDate: '2022-06-01', pageCount: 648, description: '혼자서도 완벽하게 배울 수 있는 파이썬 입문서. 문법부터 실전 프로젝트까지.' },
-  { id: 'fb-30', category: 'science', title: 'Do it! HTML+CSS+자바스크립트 웹 표준의 정석', authors: '고경희', price: 27000, rating: 4.5, ratingsCount: 750, publisher: '이지스퍼블리싱', publishedDate: '2021-01-04', pageCount: 640, description: '웹 개발의 기본기부터 반응형 웹까지. 초보자를 위한 입문서.' },
-  { id: 'fb-31', category: 'history', title: '설민석의 조선왕조실록', authors: '설민석', price: 17000, rating: 4.6, ratingsCount: 900, publisher: '세계사', publishedDate: '2016-01-25', pageCount: 416, description: '재미있고 쉽게 풀어낸 조선 500년 역사 이야기.' },
-  { id: 'fb-32', category: 'history', title: '역사의 쓸모', authors: '최태성', price: 16000, rating: 4.6, ratingsCount: 850, publisher: '다산초당', publishedDate: '2019-06-10', pageCount: 332, description: '역사에서 배우는 삶의 지혜. 무려 100만 유튜버 최태성 선생님의 역사 에세이.' },
-  { id: 'fb-33', category: 'history', title: '나의 문화유산답사기', authors: '유홍준', price: 15000, rating: 4.5, ratingsCount: 700, publisher: '창비', publishedDate: '2011-04-25', pageCount: 368, description: '우리 문화유산을 찾아가는 답사 여행. 국민 문화 답사기로 사랑받는 책.' },
-  { id: 'fb-34', category: 'history', title: '삼국지 1', authors: '나관중', price: 13000, rating: 4.5, ratingsCount: 800, publisher: '민음사', publishedDate: '2003-03-25', pageCount: 368, description: '중국 삼국 시대의 영웅들이 펼치는 치열한 경쟁과 지략의 고전.' },
-  { id: 'fb-35', category: 'history', title: '만화로 보는 세계사', authors: '이원복', price: 18000, rating: 4.4, ratingsCount: 600, publisher: '김영사', publishedDate: '2005-11-01', pageCount: 400, description: '만화로 재미있게 풀어낸 세계사 입문서.' },
-  { id: 'fb-36', category: 'history', title: '역사란 무엇인가', authors: '에드워드 카', price: 13000, rating: 4.3, ratingsCount: 400, publisher: '까치', publishedDate: '2015-01-15', pageCount: 272, description: '역사의 의미와 역사학의 본질을 탐구한 서양 사학의 고전.' },
-  { id: 'fb-37', category: 'travel', title: '여행의 이유', authors: '김영하', price: 15000, rating: 4.6, ratingsCount: 850, publisher: '문학동네', publishedDate: '2019-04-22', pageCount: 216, description: '소설가 김영하가 전하는 여행과 삶에 대한 통찰. 여행지보다 우리 마음을 담은 에세이.' },
-  { id: 'fb-38', category: 'travel', title: '유럽 도시 기행 1', authors: '유시민', price: 18000, rating: 4.6, ratingsCount: 750, publisher: '생각의길', publishedDate: '2019-03-11', pageCount: 336, description: '유럽의 도시와 역사와 예술을 함께 읽는 지식 여행 에세이.' },
-  { id: 'fb-39', category: 'travel', title: '바람의 딸, 걸어서 지구 세 바퀴', authors: '한비야', price: 16000, rating: 4.5, ratingsCount: 650, publisher: '중앙books', publishedDate: '2010-04-20', pageCount: 320, description: '어디에도 답이 없어도 길을 나선다. 세계를 걸어서 횡단한 한비야의 여행기.' },
-  { id: 'fb-40', category: 'travel', title: '스페인, 너는 자유다', authors: '장강명', price: 16000, rating: 4.4, ratingsCount: 500, publisher: '새움', publishedDate: '2018-05-15', pageCount: 308, description: '길 위에서 되찾은 자유와 삶의 의미. 스페인을 걷는 동안의 기록.' },
-  { id: 'fb-41', category: 'travel', title: '여행의 기술', authors: '알랭 드 보통', price: 14000, rating: 4.3, ratingsCount: 450, publisher: '이레', publishedDate: '2005-07-10', pageCount: 288, description: '여행이 주는 진정한 의미와 행복에 대해 생각하게 하는 에세이.' },
-  { id: 'fb-42', category: 'essay', title: '나는 나로 살기로 했다', authors: '김수현', price: 14000, rating: 4.5, ratingsCount: 1000, publisher: '마음의숲', publishedDate: '2016-11-30', pageCount: 288, description: '타인에게 휘둘리지 않고 나답게 사는 법에 대한 따뜻한 위로와 조언.' },
-  { id: 'fb-43', category: 'essay', title: '죽고 싶지만 떡볶이는 먹고 싶어', authors: '백세희', price: 14000, rating: 4.4, ratingsCount: 900, publisher: '흔', publishedDate: '2018-06-20', pageCount: 224, description: '우울증과 불안을 겪는 한 여성이 정신과 의사와 나눈 대화를 담은 에세이.' },
-  { id: 'fb-44', category: 'essay', title: '지적 대화를 위한 넓고 얕은 지식', authors: '채사장', price: 17000, rating: 4.4, ratingsCount: 950, publisher: '웨일북', publishedDate: '2015-09-15', pageCount: 320, description: '역사, 경제, 정치, 사회, 윤리. 인문학의 핵심 개념을 쉽게 훑는 책.' },
-  { id: 'fb-45', category: 'essay', title: '물고기는 존재하지 않는다', authors: '룰루 밀러', price: 17000, rating: 4.5, ratingsCount: 600, publisher: '곰출판', publishedDate: '2021-07-05', pageCount: 368, description: '한 과학자의 집착을 따라가며 만난 이 세상 질서와 아름다움에 관한 이야기.' },
-  { id: 'fb-46', category: 'essay', title: '사랑의 기술', authors: '에리히 프롬', price: 14000, rating: 4.4, ratingsCount: 700, publisher: '문예출판사', publishedDate: '2001-06-20', pageCount: 224, description: '사랑은 느낌이 아니라 기술이다. 성숙한 사랑의 본질을 탐구한 고전.' }
-];
-
-const state = {
-  books: [],
-  cart: new Map(),
-  currentId: 'all',
-  currentQuery: '',
-  searchTerm: ''
+const BODY_PART = {
+  목: '간, 눈, 근육, 담',
+  화: '심장, 혈액순환, 혈압',
+  토: '위장, 소화기관, 비장',
+  금: '폐, 호흡기, 피부, 대장',
+  수: '신장, 방광, 귀, 생식기능'
 };
+
+/* ---------- 일간(일주) 프로필 ---------- */
+const DAY_MASTER = {
+  갑: {
+    elem: '목',
+    title: '큰 나무 · 교목',
+    personality: '곧게 자라는 큰 나무처럼 강한 주관과 리더십, 정의감을 지녔습니다. 일이 커질수록 진가가 드러나며 새로운 길을 개척하는 데 타고난 재능이 있습니다. 사람을 이끄는 힘이 강하지만, 함께 성장하는 지혜도 함께 익히면 좋습니다.',
+    strengths: ['강한 리더십과 추진력', '뚜렷한 주관과 정의감', '좌절에서 다시 일어나는 회복력', '큰 그림을 그리는 능력'],
+    weaknesses: ['고집과 독단으로 주변을 피곤하게 함', '남의 말을 잘 듣지 않는 경향', '어려움을 혼자 감당하려 함']
+  },
+  을: {
+    elem: '목',
+    title: '덩굴 · 화초',
+    personality: '부드러우면서도 끈기가 강한 성품입니다. 바람에 흔들려도 뿌리는 지키는 유연함으로 사람과 상황을 부드럽게 다스립니다. 세심한 배려와 공감 능력이 뛰어나며, 협상과 조율의 달인입니다.',
+    strengths: ['높은 유연성과 적응력', '뛰어난 공감과 배려', '미적 감각과 협상력', '꾸준하고 은근한 끈기'],
+    weaknesses: ['우유부단한 결정 장애', '남의 눈치를 지나치게 봄', '작은 일에 소심하게 반응']
+  },
+  병: {
+    elem: '화',
+    title: '태양',
+    personality: '주변을 밝게 비추는 태양과 같은 존재입니다. 활력과 열정, 카리스마로 사람들을 이끌며, 어려운 순간에도 희망을 잃지 않는 낙천가입니다. 크고 당당한 마음으로 공공을 생각하는 성품입니다.',
+    strengths: ['타고난 열정과 카리스마', '밝은 낙천성과 사교성', '어려움에도 굴하지 않는 정신력', '사람을 긍정적으로 이끄는 힘'],
+    weaknesses: ['감정 기복이 심함', '충동적인 결정', '흥미가 자주 바뀌어 결과를 내지 못함']
+  },
+  정: {
+    elem: '화',
+    title: '촛불 · 등불',
+    personality: '어둠 속에서도 차분히 밝혀주는 촛불 같은 성품입니다. 섬세하고 예리하며 집중력이 뛰어나고, 남의 마음을 알아채는 통찰력과 배려심을 지녔습니다. 조용하지만 강한 내적 에너지를 가졌습니다.',
+    strengths: ['깊은 집중력과 섬세함', '예리한 통찰과 직감', '사려 깊은 배려심', '불같은 열정을 숨기고 참는 인내'],
+    weaknesses: ['마음이 약하고 지나치게 걱정', '혼자 끙끙 앓는 스타일', '잔소리가 많을 수 있음']
+  },
+  무: {
+    elem: '토',
+    title: '큰 산',
+    personality: '한번 자리 잡으면 쉽게 흔들리지 않는 큰 산과 같은 존재입니다. 믿음직하고 성실하며, 주변 사람들의 든든한 버팀목이 되어 줍니다. 큰 것을 포용하는 넓은 그릇을 가졌습니다.',
+    strengths: ['높은 신뢰감과 책임감', '무게감 있는 성실함', '위기를 넘기는 안정감', '큰 덩어리를 다루는 넓은 포용력'],
+    weaknesses: ['완고하고 고집스러움', '변화를 두려워함', '융통성이 부족함']
+  },
+  기: {
+    elem: '토',
+    title: '밭의 흙 · 옥토',
+    personality: '무엇이든 잘 자라게 하는 옥토와 같은 성품입니다. 포용력과 배려가 깊고 현실 감각이 뛰어나며, 꼼꼼한 처리 능력으로 물 흐르듯 일을 해결합니다. 이로운 것을 골라내는 촉이 좋습니다.',
+    strengths: ['깊은 포용력과 배려심', '꼼꼼하고 정확한 처리력', '현실 감각과 판단력', '성실함과 이로움을 고르는 촉'],
+    weaknesses: ['소극적이고 결정을 미룸', '자신감이 부족해 주눅 듦', '지나치게 신중해 기회를 놓침']
+  },
+  경: {
+    elem: '금',
+    title: '강철 · 쇠',
+    personality: '단단하고 강한 추진력의 소유자입니다. 의리와 결단력이 있고 규칙과 질서를 중시하며 공정한 판단을 잘 내립니다. 목표를 향해 거침없이 나아가는 강골입니다.',
+    strengths: ['강한 추진력과 결단력', '지조 있는 의리', '공정하고 명확한 판단', '고난을 이겨내는 강인함'],
+    weaknesses: ['직설적이고 거친 말투', '감정 표현이 서툼', '무뚝뚝해 오해를 사기도 함']
+  },
+  신: {
+    elem: '금',
+    title: '보석 · 귀금속',
+    personality: '다듬을수록 빛나는 보석과 같은 존재입니다. 섬세한 감각과 품위, 예리한 판단력으로 세련된 매력을 발산합니다. 좋고 나쁨을 정확히 가리는 안목이 뛰어납니다.',
+    strengths: ['섬세하고 세련된 감각', '예리한 판단과 안목', '품위와 격식 있는 처신', '한 가지를 완성하는 집중력'],
+    weaknesses: ['까다롭고 완벽주의적', '지나치게 민감함', '사람을 선별하다 고립되기 쉬움']
+  },
+  임: {
+    elem: '수',
+    title: '큰 바다 · 강물',
+    personality: '넓고 깊은 바다처럼 큰 기상과 지혜를 지닌 존재입니다. 어떤 형세에도 유연하게 적응하고, 물처럼 끊임없이 새로운 길을 찾습니다. 큰 규모의 일을 벌이기에 적합합니다.',
+    strengths: ['큰 그릇의 지혜와 기상', '탁월한 적응력과 유연성', '거대한 흐름을 읽는 통찰', '개척과 도전을 두려워하지 않는 용기'],
+    weaknesses: ['방임적이어서 마무리가 약함', '마음이 물처럼 자주 변함', '한곳에 집중하기 어려움']
+  },
+  계: {
+    elem: '수',
+    title: '이슬 · 빗물',
+    personality: '맑은 이슬처럼 은은하고 섬세한 매력의 소유자입니다. 직관력이 뛰어나고 머리가 영리하며, 치밀한 계산력으로 조용히 승부를 내는 타입입니다. 보이지 않는 곳에서 세상을 이해합니다.',
+    strengths: ['뛰어난 직관력과 영리함', '치밀하고 꼼꼼한 계산', '은은하고 차분한 매력', '혼자서도 기어코 해내는 집념'],
+    weaknesses: ['남에게 의지하는 경향', '예민하고 감정적', '속마음을 잘 드러내지 않아 혼자 힘듦']
+  }
+};
+
+/* ---------- 일지(배우자궁/내면) 프로필 ---------- */
+const DAY_BRANCH = {
+  자: { elem: '수', desc: '지혜롭고 영리한 내면을 가졌습니다. 총명하고 감각적인 배우자, 그리고 깊이 생각하는 성향이 강합니다.' },
+  축: { elem: '토', desc: '성실하고 신중한 내면을 가졌습니다. 현실적이고 믿음직스러운 배우자를 두게 되며, 한 번 마음먹으면 끝까지 갑니다.' },
+  인: { elem: '목', desc: '용기와 개척정신이 넘치는 내면을 가졌습니다. 주도적이고 적극적인 배우자를 만나게 되며, 변화를 즐깁니다.' },
+  묘: { elem: '목', desc: '온화하고 감성적인 내면을 가졌습니다. 다정하고 세련된 배우자를 두게 되며, 조화와 평화를 중시합니다.' },
+  진: { elem: '토', desc: '포용력과 리더십을 지닌 내면을 가졌습니다. 능력 있고 배포 큰 배우자를 만나게 되며, 큰 일을 벌일 기상이 있습니다.' },
+  사: { elem: '화', desc: '열정과 영민함이 넘치는 내면을 가졌습니다. 활동적이고 유머 있는 배우자를 두게 되며, 빈틈이 없습니다.' },
+  오: { elem: '화', desc: '명랑하고 충직한 내면을 가졌습니다. 따뜻하고 정이 많은 배우자를 만나게 되며, 마음이 뜨거운 사람입니다.' },
+  미: { elem: '토', desc: '다정하고 이해심 많은 내면을 가졌습니다. 정이 많고 인내심 있는 배우자를 두게 되며, 배려의 힘이 큽니다.' },
+  신: { elem: '금', desc: '명민하고 재치 있는 내면을 가졌습니다. 똑똑하고 변화무쌍한 배우자를 만나게 되며, 두뇌 회전이 빠릅니다.' },
+  유: { elem: '금', desc: '예리하고 결단력 있는 내면을 가졌습니다. 완벽주의적이고 단정한 배우자를 두게 되며, 원칙을 중시합니다.' },
+  술: { elem: '토', desc: '의리 있고 강인한 내면을 가졌습니다. 충실하고 믿음직한 배우자를 만나게 되며, 지킴이의 기질이 있습니다.' },
+  해: { elem: '수', desc: '긍정적이고 낙천적인 내면을 가졌습니다. 부드럽고 재치 있는 배우자를 두게 되며, 생각이 깊고 넓습니다.' }
+};
+
+/* ---------- 십신 ---------- */
+function shiShen(dmElem, dmPolar, elem, polar) {
+  const rel = (ELEMS.indexOf(elem) - ELEMS.indexOf(dmElem) + 5) % 5;
+  const same = dmPolar === polar;
+  switch (rel) {
+    case 0: return same ? '비견' : '겁재';
+    case 1: return same ? '식신' : '상관';
+    case 2: return same ? '편재' : '정재';
+    case 3: return same ? '편관' : '정관';
+    case 4: return same ? '편인' : '정인';
+  }
+}
+function shiShenGroup(ss) {
+  if (ss === '정관' || ss === '편관') return '관성';
+  if (ss === '정재' || ss === '편재') return '재성';
+  if (ss === '정인' || ss === '편인') return '인성';
+  if (ss === '식신' || ss === '상관') return '식상';
+  return '비겁';
+}
+
+/* ---------- 별자리 ---------- */
+function zodiac(m, d) {
+  const v = m * 100 + d;
+  if (v >= 120 && v <= 218) return '물병자리';
+  if (v >= 219 && v <= 320) return '물고기자리';
+  if (v >= 321 && v <= 419) return '양자리';
+  if (v >= 420 && v <= 520) return '황소자리';
+  if (v >= 521 && v <= 621) return '쌍둥이자리';
+  if (v >= 622 && v <= 722) return '게자리';
+  if (v >= 723 && v <= 822) return '사자자리';
+  if (v >= 823 && v <= 922) return '처녀자리';
+  if (v >= 923 && v <= 1023) return '천칭자리';
+  if (v >= 1024 && v <= 1122) return '전갈자리';
+  if (v >= 1123 && v <= 1221) return '사수자리';
+  return '염소자리';
+}
+
+/* ---------- 엘리먼트 참조 ---------- */
+const $ = (id) => document.getElementById(id);
 
 const els = {
-  bookGrid: document.getElementById('bookGrid'),
-  loading: document.getElementById('loading'),
-  emptyState: document.getElementById('emptyState'),
-  resultTitle: document.getElementById('resultTitle'),
-  resultCount: document.getElementById('resultCount'),
-  notice: document.getElementById('notice'),
-  searchInput: document.getElementById('searchInput'),
-  searchForm: document.getElementById('searchForm'),
-  categoryNav: document.getElementById('categoryNav'),
-  cartBtn: document.getElementById('cartBtn'),
-  cartBadge: document.getElementById('cartBadge'),
-  cartDrawer: document.getElementById('cartDrawer'),
-  cartOverlay: document.getElementById('cartOverlay'),
-  cartItems: document.getElementById('cartItems'),
-  cartEmpty: document.getElementById('cartEmpty'),
-  cartTotal: document.getElementById('cartTotal'),
-  closeCartBtn: document.getElementById('closeCartBtn'),
-  checkoutBtn: document.getElementById('checkoutBtn'),
-  detailModal: document.getElementById('detailModal'),
-  detailContent: document.getElementById('detailContent'),
-  checkoutModal: document.getElementById('checkoutModal'),
-  checkoutSummary: document.getElementById('checkoutSummary'),
-  checkoutForm: document.getElementById('checkoutForm'),
-  closeCheckoutBtn: document.getElementById('closeCheckoutBtn'),
-  successModal: document.getElementById('successModal'),
-  successOkBtn: document.getElementById('successOkBtn'),
-  toast: document.getElementById('toast'),
-  brandBtn: document.getElementById('brandBtn')
+  form: $('sajuForm'),
+  name: $('name'),
+  calToggle: $('calToggle'),
+  year: $('year'),
+  month: $('month'),
+  day: $('day'),
+  hour: $('hour'),
+  minute: $('minute'),
+  leap: $('leap'),
+  leapRow: $('leapRow'),
+  result: $('result'),
+  subjectName: $('subjectName'),
+  summarySub: $('summarySub'),
+  chips: $('chips'),
+  dmGan: $('dmGan'),
+  dmZhi: $('dmZhi'),
+  dmRing: $('dmRing'),
+  sajuBoard: $('sajuBoard'),
+  wuxingBars: $('wuxingBars'),
+  wuxingNote: $('wuxingNote'),
+  dayPillarName: $('dayPillarName'),
+  dayMasterText: $('dayMasterText'),
+  personalityText: $('personalityText'),
+  weaknessText: $('weaknessText'),
+  wealthText: $('wealthText'),
+  healthText: $('healthText'),
+  loveText: $('loveText'),
+  strengthText: $('strengthText'),
+  remedyGrid: $('remedyGrid'),
+  remedyNote: $('remedyNote')
 };
 
-let toastTimer = null;
+const YEAR_MIN = 1900;
+const YEAR_MAX = 2100;
 
-init();
-
-function init() {
-  loadCart();
-  bindEvents();
-  fetchBooks(CATEGORIES.all.query, CATEGORIES.all.label);
+/* ---------- 폼 초기화 ---------- */
+function fillSelect(sel, start, end, labelFn) {
+  const opts = [];
+  for (let i = start; i <= end; i++) opts.push(`<option value="${i}">${labelFn ? labelFn(i) : i}</option>`);
+  sel.innerHTML = opts.join('');
 }
 
-function bindEvents() {
-  els.searchForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = els.searchInput.value.trim();
-    if (q) search(q);
-  });
+function populateForm() {
+  fillSelect(els.year, YEAR_MIN, YEAR_MAX);
+  fillSelect(els.month, 1, 12, (i) => `${i}월`);
+  fillSelect(els.hour, 0, 23, (i) => String(i).padStart(2, '0'));
+  fillSelect(els.minute, 0, 59, (i) => String(i).padStart(2, '0'));
 
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      els.searchInput.value = chip.dataset.q;
-      search(chip.dataset.q);
-    });
-  });
+  const now = new Date();
+  els.year.value = Math.min(now.getFullYear(), YEAR_MAX);
+  els.month.value = now.getMonth() + 1;
+  updateDaySelect(now.getDate());
 
-  els.categoryNav.querySelectorAll('.cat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      els.categoryNav.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const id = btn.dataset.id;
-      state.currentId = id;
-      state.searchTerm = '';
-      const cat = CATEGORIES[id];
-      fetchBooks(cat.query, cat.label);
-    });
-  });
-
-  els.cartBtn.addEventListener('click', openCart);
-  els.closeCartBtn.addEventListener('click', closeCart);
-  els.cartOverlay.addEventListener('click', closeCart);
-
-  els.checkoutBtn.addEventListener('click', openCheckout);
-  els.closeCheckoutBtn.addEventListener('click', () => els.checkoutModal.classList.add('hidden'));
-  els.checkoutModal.addEventListener('click', (e) => {
-    if (e.target === els.checkoutModal) els.checkoutModal.classList.add('hidden');
-  });
-
-  els.checkoutForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    completeOrder();
-  });
-
-  els.successOkBtn.addEventListener('click', () => {
-    els.successModal.classList.add('hidden');
-  });
-
-  els.detailModal.addEventListener('click', (e) => {
-    if (e.target === els.detailModal) els.detailModal.classList.add('hidden');
-  });
-
-  els.brandBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    els.searchInput.value = '';
-    els.categoryNav.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-    document.querySelector('.cat-btn[data-id="all"]').classList.add('active');
-    state.currentId = 'all';
-    state.searchTerm = '';
-    fetchBooks(CATEGORIES.all.query, CATEGORIES.all.label);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  const saved = loadSaved();
+  if (saved) {
+    els.name.value = saved.name || '';
+    setCal(saved.cal || 'solar');
+    els.year.value = saved.year;
+    els.month.value = saved.month;
+    els.hour.value = saved.hour;
+    els.minute.value = saved.minute;
+    updateDaySelect(parseInt(saved.day, 10) || 1);
+  }
 }
 
-async function fetchBooks(query, label) {
-  state.books = [];
-  els.loading.classList.remove('hidden');
-  els.emptyState.classList.add('hidden');
-  els.bookGrid.innerHTML = '';
-  els.resultTitle.textContent = label;
-  els.resultCount.textContent = '';
+function daysInMonth(y, m) {
+  return new Date(y, m, 0).getDate();
+}
 
+function lunarMonthMaxDay(y, m, leap) {
+  const lm = leap ? -m : m;
+  for (let d = 30; d >= 28; d--) {
+    try { Lunar.fromYmdHms(y, lm, d, 12, 0, 0); return d; } catch (e) {}
+  }
+  return 29;
+}
+
+function lunarHasLeap(y, m) {
+  try { Lunar.fromYmdHms(y, -m, 1, 12, 0, 0); return true; } catch (e) { return false; }
+}
+
+function updateDaySelect(prefer) {
+  const cal = currentCal();
+  let max;
+  if (cal === 'lunar') {
+    max = lunarMonthMaxDay(+els.year.value, +els.month.value, els.leap.checked);
+  } else {
+    max = daysInMonth(+els.year.value, +els.month.value);
+  }
+  fillSelect(els.day, 1, max, (i) => `${i}일`);
+  if (prefer && prefer <= max) els.day.value = prefer;
+  else els.day.value = Math.min(1, max);
+  updateLeapRow();
+}
+
+function updateLeapRow() {
+  if (currentCal() !== 'lunar') { els.leapRow.classList.add('hidden'); els.leap.checked = false; return; }
+  const m = +els.month.value;
+  const has = lunarHasLeap(+els.year.value, m);
+  els.leapRow.classList.toggle('hidden', !has);
+  if (!has) els.leap.checked = false;
+}
+
+function currentCal() {
+  return els.calToggle.querySelector('button.active').dataset.cal;
+}
+
+function setCal(cal) {
+  els.calToggle.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.cal === cal));
+  updateDaySelect(els.day.value);
+}
+
+/* ---------- 저장 ---------- */
+const STORE_KEY = 'myeongri_saju_form';
+function saveInput() {
   try {
-    const url = `${API_URL}?q=${encodeURIComponent(query)}&maxResults=40&country=KR&orderBy=relevance`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('API error');
-    const data = await res.json();
-    state.books = (data.items || []).map(mapItem);
-    if (!state.books.length) throw new Error('empty result');
-    els.notice.classList.add('hidden');
-    renderBooks();
-  } catch (err) {
-    useFallback(label);
-  } finally {
-    els.loading.classList.add('hidden');
-  }
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      name: els.name.value, cal: currentCal(),
+      year: els.year.value, month: els.month.value, day: els.day.value,
+      hour: els.hour.value, minute: els.minute.value
+    }));
+  } catch (e) {}
+}
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) { return null; }
 }
 
-function useFallback(label) {
-  const toBook = fb => {
-    const q = encodeURIComponent(`${fb.title} ${fb.authors} 책`);
-    return {
-      id: fb.id,
-      title: fb.title,
-      authors: fb.authors,
-      description: fb.description,
-      thumbnail: null,
-      category: CATEGORIES[fb.category].label,
-      rating: fb.rating,
-      ratingsCount: fb.ratingsCount,
-      pageCount: fb.pageCount,
-      publisher: fb.publisher,
-      publishedDate: fb.publishedDate,
-      infoLink: `https://www.google.com/search?q=${q}`,
-      buyLink: `https://www.google.com/search?q=${q}`,
-      saleability: 'FOR_SALE',
-      price: { amount: fb.price, currencyCode: 'KRW' },
-      currency: 'KRW'
-    };
-  };
-
-  let list = FALLBACK_BOOKS;
-  if (state.searchTerm) {
-    const term = state.searchTerm.toLowerCase();
-    list = list.filter(fb =>
-      fb.title.toLowerCase().includes(term) ||
-      fb.authors.toLowerCase().includes(term) ||
-      CATEGORIES[fb.category].label.toLowerCase().includes(term)
-    );
+/* ---------- 메인 분석 ---------- */
+function buildSolar() {
+  if (currentCal() === 'lunar') {
+    const m = els.leap.checked ? -(+els.month.value) : +els.month.value;
+    const lunar = Lunar.fromYmdHms(+els.year.value, m, +els.day.value, +els.hour.value, +els.minute.value, 0);
+    return lunar.getSolar();
   }
-  if (state.currentId !== 'all') {
-    list = list.filter(fb => fb.category === state.currentId);
-  }
-
-  state.books = list.map(toBook);
-  if (!state.books.length) state.books = FALLBACK_BOOKS.map(toBook);
-
-  els.notice.textContent = 'Google Books 연결에 실패하여 기본 도서 목록을 표시합니다.';
-  els.notice.classList.remove('hidden');
-  renderBooks();
+  return Solar.fromYmdHms(+els.year.value, +els.month.value, +els.day.value, +els.hour.value, +els.minute.value, 0);
 }
 
-function search(q) {
-  state.searchTerm = q;
-  fetchBooks(q, `'${q}' 검색 결과`);
-  els.categoryNav.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-  state.currentId = 'all';
-}
+function analyze() {
+  const solar = buildSolar();
+  const lunar = solar.getLunar();
 
-function mapItem(item) {
-  const v = item.volumeInfo || {};
-  const s = item.saleInfo || {};
-  let price = null;
-  if (s.retailPrice && s.retailPrice.amount) price = s.retailPrice;
-  else if (s.listPrice && s.listPrice.amount) price = s.listPrice;
+  const yearGanIdx = lunar.getYearGanIndexByLiChun();
+  const yearZhiIdx = lunar.getYearZhiIndexByLiChun();
+  const monthGanIdx = lunar.getMonthGanIndex();
+  const monthZhiIdx = lunar.getMonthZhiIndex();
+  const dayGanIdx = lunar.getDayGanIndexExact2();
+  const dayZhiIdx = lunar.getDayZhiIndexExact2();
+  const timeGanIdx = lunar.getTimeGanIndex();
+  const timeZhiIdx = lunar.getTimeZhiIndex();
 
-  let thumb = null;
-  if (v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) {
-    thumb = (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail).replace(/^http:/, 'https:');
-  }
+  const pillars = [
+    { name: '시주', gan: timeGanIdx, zhi: timeZhiIdx },
+    { name: '일주', gan: dayGanIdx, zhi: dayZhiIdx },
+    { name: '월주', gan: monthGanIdx, zhi: monthZhiIdx },
+    { name: '년주', gan: yearGanIdx, zhi: yearZhiIdx }
+  ];
 
-  const desc = (v.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const dmGanIdx = dayGanIdx;
+  const dmElem = GAN_ELEM[dmGanIdx];
+  const dmPolar = GAN_POLAR[dmGanIdx];
+  const genElem = ELEMS[(ELEMS.indexOf(dmElem) + 4) % 5];
+  const caiElem = ELEMS[(ELEMS.indexOf(dmElem) + 2) % 5];
+  const guanElem = ELEMS[(ELEMS.indexOf(dmElem) + 3) % 5];
+
+  const counts = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
+  const yinYang = { 양: 0, 음: 0 };
+  pillars.forEach(p => {
+    counts[GAN_ELEM[p.gan]]++;
+    counts[ZHI_ELEM[p.zhi]]++;
+    yinYang[GAN_POLAR[p.gan]]++;
+    yinYang[ZHI_POLAR[p.zhi]]++;
+  });
+
+  const support = counts[dmElem] + counts[genElem];
+  let strength;
+  if (support >= 5) strength = '신강';
+  else if (support <= 3) strength = '신약';
+  else strength = '중화';
+
+  const sorted = [...ELEMS].sort((a, b) => counts[b] - counts[a]);
+  const strongest = sorted[0];
+  const weakest = sorted.filter(e => counts[e] === counts[sorted[4]])[0];
+
+  const age = new Date().getFullYear() - (+els.year.value) + 1;
+  const animal = ZHI_ANIMAL[yearZhiIdx];
+  const zc = zodiac(solar.getMonth(), solar.getDay());
+
+  const lunarLabel = currentCal() === 'lunar'
+    ? `${els.year.value}년 ${els.month.value}월 ${els.day.value}일${els.leap.checked ? '(윤달)' : ''}`
+    : null;
 
   return {
-    id: item.id,
-    title: v.title || '제목 없음',
-    authors: (v.authors || []).join(', ') || '저자 미상',
-    description: desc,
-    thumbnail: thumb,
-    category: (v.categories && v.categories[0]) || '',
-    rating: v.averageRating || 0,
-    ratingsCount: v.ratingsCount || 0,
-    pageCount: v.pageCount || 0,
-    publisher: v.publisher || '',
-    publishedDate: v.publishedDate || '',
-    infoLink: v.infoLink || '',
-    buyLink: s.buyLink || v.infoLink || '',
-    saleability: s.saleability || 'NOT_FOR_SALE',
-    price,
-    currency: price ? price.currencyCode : 'KRW'
+    solar, lunar, pillars,
+    dmGanIdx, dmElem, dmPolar, genElem, caiElem, guanElem,
+    counts, yinYang, support, strength, strongest, weakest,
+    animal, zc, age, lunarLabel,
+    birthLabel: `${solar.getYear()}년 ${solar.getMonth()}월 ${solar.getDay()}일`
   };
 }
 
-function renderBooks() {
-  els.loading.classList.add('hidden');
-  els.resultCount.textContent = `${state.books.length}권`;
+/* ---------- 렌더링 ---------- */
+function render(data) {
+  const name = els.name.value.trim() || '당신';
+  els.subjectName.textContent = name;
+  els.result.hidden = false;
 
-  if (!state.books.length) {
-    els.emptyState.classList.remove('hidden');
-    els.bookGrid.innerHTML = '';
-    return;
+  renderRing(data);
+  renderChips(data);
+  renderBoard(data);
+  renderWuxing(data);
+  renderDayMaster(data);
+  renderSections(data);
+  renderRemedy(data);
+
+  els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderRing(data) {
+  const dm = GAN[data.dmGanIdx] + ZHI[data.pillars[1].zhi];
+  els.dmGan.textContent = GAN[data.dmGanIdx];
+  els.dmZhi.textContent = ZHI[data.pillars[1].zhi];
+  els.dmRing.style.boxShadow = `0 0 0 4px ${ELEM_COLOR[data.dmElem]}55, 0 8px 24px rgba(0,0,0,.25)`;
+  const lunarNote = data.lunarLabel ? ` · 음력 ${data.lunarLabel}` : '';
+  els.summarySub.textContent = `양력 ${data.birthLabel}${lunarNote} · 사주 ${dm} (${GAN[data.dmGanIdx]} ${data.dmElem})`;
+}
+
+function renderChips(data) {
+  const chips = [
+    `${data.animal}띠`,
+    data.zc,
+    `연 나이 ${data.age}세`,
+    data.strength === '중화' ? '기운 중화' : `${data.strength} 사주`,
+    `오행 ${data.strongest} 왕 · ${data.weakest} 약`
+  ];
+  els.chips.innerHTML = chips.map(c => `<span class="chip">${c}</span>`).join('');
+}
+
+function renderBoard(data) {
+  const dm = data.dmElem;
+  els.sajuBoard.innerHTML = data.pillars.map(p => {
+    const gElem = GAN_ELEM[p.gan];
+    const zElem = ZHI_ELEM[p.zhi];
+    const ss = shiShen(dm, data.dmPolar, gElem, GAN_POLAR[p.gan]);
+    const zss = shiShen(dm, data.dmPolar, ZHI_ELEM[p.zhi], ZHI_POLAR[p.zhi]);
+    const highlight = p.name === '일주' ? ' highlight' : '';
+    return `
+      <div class="pillar${highlight}">
+        <div class="p-name">${p.name}</div>
+        <div class="p-zhi elem-${zElem}">${ZHI[p.zhi]}</div>
+        <div class="p-gan elem-${gElem}">${GAN[p.gan]}</div>
+        <span class="p-elem pill-${gElem}">${ELEM_HAN[gElem]} · ${GAN_POLAR[p.gan]}</span>
+        <div class="p-shishen">${ss} · ${zss}</div>
+        <div class="p-yinyang">지지 ${ELEM_HAN[zElem]} ${ZHI_POLAR[p.zhi]}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderWuxing(data) {
+  const max = Math.max(...ELEMS.map(e => data.counts[e]), 1);
+  els.wuxingBars.innerHTML = ELEMS.map(e => {
+    const c = data.counts[e];
+    const pct = (c / 8) * 100;
+    const note = c === 0 ? ' (부족)' : '';
+    return `
+      <div class="wuxing-row">
+        <span class="w-label"><i class="w-dot" style="background:${ELEM_COLOR[e]}"></i>${e}</span>
+        <div class="w-track"><div class="w-fill" style="width:${(c / max) * 100}%;background:${ELEM_COLOR[e]}"></div></div>
+        <span class="w-count" style="color:${ELEM_COLOR[e]}">${c}${note}</span>
+      </div>`;
+  }).join('');
+
+  const zero = ELEMS.filter(e => data.counts[e] === 0);
+  let note;
+  if (zero.length === 0) note = `오행이 골고루 갖춰진 균형 잡힌 사주입니다 (${data.strongest}가 가장 왕함)`;
+  else note = `팔자에 ${zero.join(', ')} 기운이 없어 보완이 필요합니다`;
+  els.wuxingNote.textContent = note;
+}
+
+function renderDayMaster(data) {
+  const dm = DAY_MASTER[GAN[data.dmGanIdx]];
+  const dayBranch = DAY_BRANCH[ZHI[data.pillars[1].zhi]];
+  const ganName = GAN[data.dmGanIdx];
+  const zhiName = ZHI[data.pillars[1].zhi];
+  els.dayPillarName.textContent = `${ganName}${zhiName} 일주 · ${dm.title}`;
+  els.dayMasterText.innerHTML = `
+    <p class="lead"><strong>${ganName}${zhiName} 일주</strong>는 ${dm.title}에 속합니다. ${dm.personality}</p>
+    <p><strong>일지(배우자궁) ${zhiName}:</strong> ${dayBranch.desc}</p>`;
+}
+
+function renderSections(data) {
+  const dm = DAY_MASTER[GAN[data.dmGanIdx]];
+  const dmElem = data.dmElem;
+  const dayBranchElem = ZHI_ELEM[data.pillars[1].zhi];
+
+  els.personalityText.innerHTML = `
+    <p class="lead">${dm.personality}</p>
+    <p>대표적인 <strong>강점</strong>은 다음과 같습니다.</p>
+    <ul>${dm.strengths.map(s => `<li>${s}</li>`).join('')}</ul>
+    <p>내면의 지향점은 <strong>${ELEM_INFO[dmElem].desc}</strong> 그리고 일지 ${ZHI[data.pillars[1].zhi]}의 기운으로 보완됩니다.</p>`;
+
+  els.weaknessText.innerHTML = `
+    <ul>${dm.weaknesses.map(s => `<li>${s}</li>`).join('')}</ul>
+    <p>이런 성향을 알아두면 대인관계와 결정의 순간에 <strong>실수와 후회를 줄이는 데</strong> 큰 도움이 됩니다.</p>`;
+
+  /* 재물운 & 직업운 */
+  const caiCount = data.counts[data.caiElem];
+  let caiTxt;
+  if (caiCount >= 2) caiTxt = `재성(${data.caiElem}) 기운이 강해 <strong>돈을 끌어당기는 감각이 좋습니다.</strong> 다만 지나치면 돈과 일에 얽매일 수 있어 균형이 필요합니다.`;
+  else if (caiCount === 1) caiTxt = `재성(${data.caiElem}) 기운이 적당히 자리해 <strong>돈을 벌고 모으는 감각이</strong> 꾸준하게 발달하는 편입니다.`;
+  else caiTxt = `재성(${data.caiElem}) 기운이 많지 않아 <strong>큰돈보다는 꾸준히 쌓아가는 재물 관리</strong>가 잘 맞습니다. 절약과 계획이 재물운의 열쇠입니다.`;
+
+  const sipsinCounts = {};
+  data.pillars.forEach(p => {
+    const g = shiShenGroup(shiShen(data.dmElem, data.dmPolar, GAN_ELEM[p.gan], GAN_POLAR[p.gan]));
+    sipsinCounts[g] = (sipsinCounts[g] || 0) + 1;
+  });
+  let jobTxt;
+  if (sipsinCounts['관성'] >= 2) jobTxt = '관성이 강해 <strong>조직과 직장, 책임 있는 역할</strong>에서 두각을 나타내는 타입입니다.';
+  else if (sipsinCounts['식상'] >= 2) jobTxt = '식상이 강해 <strong>창의·기술·예술·전문직</strong> 등 능력이 결과로 드러나는 일에 잘 맞습니다.';
+  else if (sipsinCounts['비겁'] >= 2) jobTxt = '비겁이 강해 <strong>창업·자영업·협업</strong>처럼 스스로 판을 짜는 일에 유리합니다.';
+  else if (sipsinCounts['인성'] >= 2) jobTxt = '인성이 강해 <strong>교육·학문·연구·상담</strong>처럼 지식을 쌓고 나누는 일에 잘 맞습니다.';
+  else jobTxt = '재성이 강해 <strong>금융·상업·무역</strong> 등 돈이 오가는 분야와 실용적인 일에 적합합니다.';
+
+  if (data.strength === '신강') jobTxt += ' 신강한 기운이므로 <strong>적극적으로 영역을 넓히는 것</strong>이 좋습니다.';
+  else if (data.strength === '신약') jobTxt += ' 신약한 기운이므로 <strong>전문성을 길러 내실을 다지는 방향</strong>이 유리합니다.';
+
+  els.wealthText.innerHTML = `<p>${caiTxt}</p><p>직업운: ${jobTxt}</p>`;
+
+  /* 건강운 */
+  const guanCount = data.counts[data.guanElem];
+  const weakBody = BODY_PART[data.weakest];
+  let healthTxt;
+  if (guanCount === 0) healthTxt = `관성(${data.guanElem}) 기운이 없어 그 과한 기운이 몸으로 새어나가기 쉽습니다. <strong>${weakBody}</strong> 쪽의 관리를 가볍게 해 두면 좋습니다.`;
+  else healthTxt = `관성(${data.guanElem}) 기운이 ${guanCount}개 있어 <strong>${BODY_PART[data.guanElem]}</strong> 부근에 신경을 써야 합니다.`;
+  healthTxt += ` 팔자에서 가장 약한 <strong>${data.weakest}(${ELEM_INFO[data.weakest].keyword})</strong> 기운은 <strong>${weakBody}</strong>와 연결되니 주기적인 관리와 충분한 휴식을 권합니다.`;
+  els.healthText.innerHTML = `<p>${healthTxt}</p><p>운동과 규칙적인 생활은 모든 기운의 흐름을 원활하게 만드는 기본 중의 기본입니다.</p>`;
+
+  /* 애정운 */
+  const spouse = DAY_BRANCH[ZHI[data.pillars[1].zhi]];
+  const rel = (ELEMS.indexOf(dayBranchElem) - ELEMS.indexOf(dmElem) + 5) % 5;
+  let relTxt;
+  if (rel === 0) relTxt = '일지가 일간과 같은 기운으로 <strong>생각이 잘 맞고 편안한 관계</strong>를 형성합니다.';
+  else if (rel === 1) relTxt = '일지가 나를 돕는 기운이라 <strong>배우자가 나에게 힘이 되어 주는</strong> 관계입니다.';
+  else if (rel === 2) relTxt = '일지가 내가 다스리는 기운이라 <strong>내가 주도권을 잡는 관계</strong>가 되기 쉽습니다.';
+  else relTxt = '일지가 나를 다스리는 기운이라 <strong>배우자의 영향력이 큰 관계</strong>입니다. 서로 존중하는 자세가 중요합니다.';
+  els.loveText.innerHTML = `<p>${spouse.desc}</p><p>${relTxt}</p><p>사주에서 일지는 <strong>배우자궁(결혼 자리)</strong>으로, 애정운의 핵심입니다.</p>`;
+
+  /* 신강신약 */
+  const bi = data.counts[dmElem] - 1;
+  const inSeong = data.counts[data.genElem];
+  const yang = data.yinYang['양'];
+  const yin = data.yinYang['음'];
+  let stTxt;
+  if (data.strength === '신강') {
+    stTxt = `<p class="lead"><strong>신강 사주</strong> — 일간(${GAN[data.dmGanIdx]} ${dmElem})의 힘이 주변 기운보다 강한 사주입니다.</p>
+      <p>같은 기운(비겁) ${Math.max(bi, 0)}개, 나를 돕는 기운(인성 ${data.genElem}) ${inSeong}개로 <strong>자기 주장과 추진력이 뛰어나지만</strong>, 지나치면 고집과 독선이 생길 수 있습니다.</p>
+      <p>조언: <strong>재성·관성·식상</strong>(내가 쓰고 다스리는 기운)을 적극 활용해 힘을 바깥으로 발산하는 것이 좋습니다.</p>`;
+  } else if (data.strength === '신약') {
+    stTxt = `<p class="lead"><strong>신약 사주</strong> — 일간(${GAN[data.dmGanIdx]} ${dmElem})의 힘이 주변 기운에 눌려 상대적으로 약한 사주입니다.</p>
+      <p>나와 같은 기운(비겁) ${Math.max(bi, 0)}개, 나를 돕는 기운(인성 ${data.genElem}) ${inSeong}개에 그쳐 <strong>남의 도움과 협력이 중요</strong>합니다.</p>
+      <p>조언: <strong>인성·비겁</strong>(나를 돕는 기운)을 기르고, 전문성을 쌓아 내실을 다지며 무리한 확장은 피하는 것이 좋습니다.</p>`;
+  } else {
+    stTxt = `<p class="lead"><strong>중화 사주</strong> — 일간(${GAN[data.dmGanIdx]} ${dmElem})의 기운이 고르게 배치된 균형 잡힌 사주입니다.</p>
+      <p>나와 같은 기운(비겁) ${Math.max(bi, 0)}개, 나를 돕는 기운(인성 ${data.genElem}) ${inSeong}개로 <strong>상황에 따라 강약을 유연하게 조절</strong>할 수 있는 장점이 있습니다.</p>
+      <p>조언: 어느 한쪽에 치우치지 않도록 균형을 유지하며, 때로는 과감한 결단도 필요한 시기가 있습니다.</p>`;
   }
-
-  els.emptyState.classList.add('hidden');
-  els.bookGrid.innerHTML = state.books.map(bookCardHTML).join('');
-  els.bookGrid.querySelectorAll('.add-btn').forEach(btn => {
-    btn.addEventListener('click', () => addToCart(state.books[btn.dataset.index]));
-  });
-  els.bookGrid.querySelectorAll('.book-card').forEach(card => {
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.add-btn') || e.target.closest('.buy-link')) return;
-      openDetail(state.books[card.dataset.index]);
-    });
-  });
+  stTxt += `<p>음양 균형: 양 ${yang} : 음 ${yin}</p>`;
+  els.strengthText.innerHTML = stTxt;
 }
 
-function bookCardHTML(book, index) {
-  const cover = book.thumbnail
-    ? `<img src="${book.thumbnail}" alt="${escapeHtml(book.title)}" loading="lazy">`
-    : `<div class="cover-placeholder"><span class="cover-title">${escapeHtml(book.title)}</span></div>`;
+function renderRemedy(data) {
+  const weak = ELEMS.filter(e => data.counts[e] <= 1).sort((a, b) => data.counts[a] - data.counts[b]).slice(0, 2);
+  const cards = weak.map(e => {
+    const info = ELEM_INFO[e];
+    return `
+      <div class="remedy">
+        <div class="r-icon elem-${e}">${ELEM_HAN[e]}</div>
+        <div class="r-title">${e} 기운 보완</div>
+        <div class="r-desc">방위 ${info.direction}<br>색상 ${info.color} 계열<br>행운 숫자 ${info.number}<br>${e === '목' ? '나무·숲과 가까이' : e === '화' ? '조명·운동으로 활기' : e === '토' ? '등산·도자기 등 흙 기운' : e === '금' ? '금속·시계 등 청결한 소품' : '물가·수족관 등 물 기운'}</div>
+      </div>`;
+  }).join('');
 
-  const priceHTML = book.price
-    ? `<div class="book-price">${formatPrice(book)}</div>`
-    : book.saleability === 'FREE'
-      ? '<div class="book-price free">무료</div>'
-      : '<div class="book-price">가격 정보 없음</div>';
-
-  const buyHref = book.buyLink ? book.buyLink : '#';
-
-  return `
-    <div class="book-card" data-index="${index}">
-      <div class="cover-wrap">
-        ${cover}
-        ${book.category ? `<span class="badge">${escapeHtml(book.category)}</span>` : ''}
-      </div>
-      <div class="book-info">
-        <div class="book-title">${escapeHtml(book.title)}</div>
-        <div class="book-author">${escapeHtml(book.authors)}</div>
-        ${book.rating ? `<div class="book-rating"><span class="stars">${starsHTML(book.rating)}</span>${book.rating}</div>` : ''}
-        ${priceHTML}
-        <div class="book-actions">
-          <button class="add-btn" data-index="${index}">장바구니</button>
-          <a class="buy-link" href="${buyHref}" target="_blank" rel="noopener" title="구매/상세">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 17 17 7M7 7h10v10"/>
-            </svg>
-          </a>
-        </div>
-      </div>
-    </div>`;
-}
-
-function openDetail(book) {
-  const cover = book.thumbnail
-    ? `<img src="${book.thumbnail}" alt="${escapeHtml(book.title)}">`
-    : `<div class="placeholder"><span class="cover-title">${escapeHtml(book.title)}</span></div>`;
-
-  const priceHTML = book.price
-    ? `<div class="detail-price">${formatPrice(book)}</div>`
-    : book.saleability === 'FREE'
-      ? '<div class="detail-price free">무료</div>'
-      : '<div class="detail-price">가격 정보 없음</div>';
-
-  const meta = [
-    book.publisher && `출판사: ${escapeHtml(book.publisher)}`,
-    book.publishedDate && `출간일: ${escapeHtml(book.publishedDate)}`,
-    book.pageCount && `쪽수: ${book.pageCount}p`
-  ].filter(Boolean).join(' ・ ');
-
-  els.detailContent.innerHTML = `
-    <div class="detail-layout">
-      <div class="cover">${cover}</div>
-      <div class="detail-info">
-        ${book.category ? `<div class="cat">${escapeHtml(book.category)}</div>` : ''}
-        <h3>${escapeHtml(book.title)}</h3>
-        <div class="author">${escapeHtml(book.authors)}</div>
-        ${book.rating ? `<div class="book-rating"><span class="stars">${starsHTML(book.rating)}</span>${book.rating} (${book.ratingsCount}명)</div>` : ''}
-        ${meta ? `<div class="meta">${meta}</div>` : ''}
-        ${book.description ? `<div class="desc">${escapeHtml(book.description)}</div>` : '<div class="desc">상세 설명이 없습니다.</div>'}
-        ${priceHTML}
-        <div class="detail-actions">
-          <button class="add-btn" id="detailAddBtn">장바구니 담기</button>
-          ${book.buyLink ? `<a class="buy-link-btn" href="${book.buyLink}" target="_blank" rel="noopener">구매하기</a>` : ''}
-        </div>
-      </div>
-    </div>`;
-
-  els.detailModal.classList.remove('hidden');
-  document.getElementById('detailAddBtn').addEventListener('click', () => {
-    addToCart(book);
-    els.detailModal.classList.add('hidden');
-  });
-}
-
-function starsHTML(rating) {
-  const full = Math.round(rating);
-  return '★'.repeat(full) + '☆'.repeat(5 - full);
-}
-
-function formatPrice(book) {
-  const amount = book.price.amount;
-  if (book.currency === 'KRW') return `${Math.round(amount).toLocaleString('ko-KR')}원`;
-  return new Intl.NumberFormat('ko-KR', { style: 'currency', currency: book.currency }).format(amount);
-}
-
-/* ---------- Cart ---------- */
-
-function loadCart() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('chaekmoa_cart') || '[]');
-    saved.forEach(({ book, qty }) => state.cart.set(book.id, { book, qty }));
-  } catch (e) { /* ignore */ }
-  updateCartUI();
-}
-
-function saveCart() {
-  localStorage.setItem('chaekmoa_cart', JSON.stringify([...state.cart.values()]));
-}
-
-function addToCart(book) {
-  const item = state.cart.get(book.id);
-  if (item) item.qty += 1;
-  else state.cart.set(book.id, { book, qty: 1 });
-  saveCart();
-  updateCartUI();
-  showToast(`'${book.title}'를 장바구니에 담았습니다.`);
-}
-
-function changeQty(id, delta) {
-  const item = state.cart.get(id);
-  if (!item) return;
-  item.qty += delta;
-  if (item.qty <= 0) state.cart.delete(id);
-  saveCart();
-  updateCartUI();
-}
-
-function removeFromCart(id) {
-  state.cart.delete(id);
-  saveCart();
-  updateCartUI();
-}
-
-function cartTotal() {
-  let total = 0;
-  state.cart.forEach(({ book, qty }) => {
-    if (book.price) total += book.price.amount * qty;
-  });
-  return total;
-}
-
-function cartCount() {
-  let count = 0;
-  state.cart.forEach(({ qty }) => { count += qty; });
-  return count;
-}
-
-function updateCartUI() {
-  const count = cartCount();
-  els.cartBadge.textContent = count;
-  els.cartBadge.classList.toggle('hidden', count === 0);
-
-  els.cartItems.innerHTML = '';
-  state.cart.forEach(({ book, qty }) => {
-    const img = book.thumbnail
-      ? `<img src="${book.thumbnail}" alt="">`
-      : '<img src="" alt="" style="background:linear-gradient(135deg,#eef2ff,#f5f3ff)">';
-    const price = book.price ? formatPrice(book) : '가격 정보 없음';
-    els.cartItems.insertAdjacentHTML('beforeend', `
-      <div class="cart-item" data-id="${book.id}">
-        ${img}
-        <div class="cart-item-info">
-          <span class="t">${escapeHtml(book.title)}</span>
-          <span class="p">${price}</span>
-          <div class="qty-row">
-            <button class="qty-btn" data-act="minus">-</button>
-            <span class="q">${qty}</span>
-            <button class="qty-btn" data-act="plus">+</button>
-            <button class="remove-btn" data-act="remove">삭제</button>
-          </div>
-        </div>
-      </div>`);
-  });
-
-  els.cartEmpty.classList.toggle('hidden', count > 0);
-
-  els.cartItems.querySelectorAll('.qty-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.closest('.cart-item').dataset.id;
-      changeQty(id, btn.dataset.act === 'plus' ? 1 : -1);
-    });
-  });
-  els.cartItems.querySelectorAll('.remove-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      removeFromCart(btn.closest('.cart-item').dataset.id);
-    });
-  });
-
-  els.cartTotal.textContent = cartTotal().toLocaleString('ko-KR') + '원';
-}
-
-function openCart() {
-  els.cartDrawer.classList.remove('closed');
-  els.cartOverlay.classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-}
-
-function closeCart() {
-  els.cartDrawer.classList.add('closed');
-  els.cartOverlay.classList.add('hidden');
-  document.body.style.overflow = '';
-}
-
-/* ---------- Checkout ---------- */
-
-function openCheckout() {
-  if (!cartCount()) {
-    showToast('장바구니가 비어 있습니다.');
-    return;
+  if (cards) {
+    els.remedyGrid.innerHTML = cards;
+    els.remedyNote.textContent = `부족한 오행 ${weak.join(', ')} 보완`;
+  } else {
+    els.remedyGrid.innerHTML = `<div class="remedy"><div class="r-icon">☯</div><div class="r-title">오행 균형</div><div class="r-desc">팔자가 고르게 갖춰져 특별한 보완 없이 스스로 균형을 이루는 사주입니다.</div></div>`;
+    els.remedyNote.textContent = '특별 보완 불필요';
   }
-  closeCart();
-  els.checkoutSummary.innerHTML = '';
-  state.cart.forEach(({ book, qty }) => {
-    const price = book.price ? `${formatPrice(book)} × ${qty}` : '가격 정보 없음';
-    els.checkoutSummary.insertAdjacentHTML('beforeend', `
-      <div class="row"><span>${escapeHtml(book.title)}</span><span>${price}</span></div>`);
+}
+
+/* ---------- 이벤트 ---------- */
+function bindEvents() {
+  els.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    try {
+      const data = analyze();
+      render(data);
+      saveInput();
+    } catch (err) {
+      console.error('[사주분석 오류]', err);
+      alert('입력하신 날짜를 처리할 수 없습니다. 날짜를 다시 확인해 주세요.');
+    }
   });
-  els.checkoutSummary.insertAdjacentHTML('beforeend', `
-    <div class="row total"><span>총 결제 금액</span><span>${cartTotal().toLocaleString('ko-KR')}원</span></div>`);
-  els.checkoutModal.classList.remove('hidden');
-  els.coName.focus();
+
+  els.calToggle.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      els.calToggle.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      updateDaySelect(els.day.value);
+    });
+  });
+
+  els.year.addEventListener('change', () => updateDaySelect(els.day.value));
+  els.month.addEventListener('change', () => updateDaySelect(els.day.value));
+  els.leap.addEventListener('change', () => updateDaySelect(els.day.value));
 }
 
-function completeOrder() {
-  state.cart.clear();
-  saveCart();
-  updateCartUI();
-  els.checkoutModal.classList.add('hidden');
-  els.checkoutForm.reset();
-  els.successModal.classList.remove('hidden');
-}
-
-/* ---------- UI helpers ---------- */
-
-function showToast(msg) {
-  els.toast.textContent = msg;
-  els.toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+/* ---------- init ---------- */
+populateForm();
+bindEvents();

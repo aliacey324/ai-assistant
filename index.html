@@ -3,175 +3,195 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>책모아 - 도서 추천 & 구매</title>
+  <title>명리사주 - 사주팔자 분석</title>
+  <meta name="description" content="생년월일시를 입력하면 사주팔자, 오행, 일주 특성, 신강신약, 운세를 분석해 드립니다.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#" id="brandBtn">
+      <a class="brand" href="#">
         <span class="brand-logo">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
           </svg>
         </span>
-        <span class="brand-name">책모아</span>
+        <span class="brand-name">명리사주</span>
       </a>
-      <button class="cart-btn" id="cartBtn" aria-label="장바구니 열기">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="9" cy="21" r="1"/>
-          <circle cx="20" cy="21" r="1"/>
-          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-        </svg>
-        <span class="cart-badge hidden" id="cartBadge">0</span>
-      </button>
+      <span class="header-tag">타고난 운명의 지도를 읽다</span>
     </div>
   </header>
 
   <section class="hero">
     <div class="container hero-inner">
-      <h1>이번 주, 어떤 책을 읽을까요?</h1>
-      <p class="hero-sub">책모아에서 책을 검색하고 추천을 받아 바로 구매하세요.</p>
-      <form class="search-form" id="searchForm">
-        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"/>
-          <path d="m21 21-4.35-4.35"/>
-        </svg>
-        <input type="text" id="searchInput" placeholder="책 제목, 저자, 주제로 검색..." autocomplete="off">
-        <button type="submit" class="search-submit">검색</button>
+      <p class="hero-kicker">四柱八字 · 명리학</p>
+      <h1>사주팔자로 <span>나의 운명</span>을 읽다</h1>
+      <p class="hero-sub">생년월일시를 입력하면 사주 만세력과 오행 분포,<br>일주 특성, 신강신약, 재물·직업·건강·애정 운세를 분석해 드립니다.</p>
+    </div>
+
+    <div class="container">
+      <form class="saju-form" id="sajuForm" novalidate>
+        <div class="form-row">
+          <div class="field name-field">
+            <label for="name">이름</label>
+            <input type="text" id="name" placeholder="홍길동" autocomplete="off" maxlength="12">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>역법</label>
+            <div class="cal-toggle" id="calToggle">
+              <button type="button" data-cal="solar" class="active">양력</button>
+              <button type="button" data-cal="lunar">음력</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="hour">태어난 시각</label>
+            <div class="time-inputs">
+              <select id="hour"></select>
+              <span class="unit">시</span>
+              <select id="minute"></select>
+              <span class="unit">분</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="year">생년월일</label>
+            <div class="date-inputs">
+              <select id="year"></select>
+              <span class="unit">년</span>
+              <select id="month"></select>
+              <span class="unit">월</span>
+              <select id="day"></select>
+              <span class="unit">일</span>
+            </div>
+            <div class="leap-row hidden" id="leapRow">
+              <label class="checkbox">
+                <input type="checkbox" id="leap">
+                <span>윤달</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="analyze-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          </svg>
+          사주 분석하기
+        </button>
       </form>
-      <div class="trending">
-        <span class="trending-label">인기 검색어</span>
-        <button class="chip" data-q="파친코">파친코</button>
-        <button class="chip" data-q="자기계발">자기계발</button>
-        <button class="chip" data-q="경제">경제</button>
-        <button class="chip" data-q="여행 에세이">여행 에세이</button>
-        <button class="chip" data-q="소설">소설</button>
-      </div>
     </div>
   </section>
 
-  <main class="container">
-    <nav class="category-nav" id="categoryNav">
-      <button class="cat-btn active" data-id="all">전체</button>
-      <button class="cat-btn" data-id="fiction">소설</button>
-      <button class="cat-btn" data-id="self">자기계발</button>
-      <button class="cat-btn" data-id="business">경제/경영</button>
-      <button class="cat-btn" data-id="science">IT/과학</button>
-      <button class="cat-btn" data-id="history">역사</button>
-      <button class="cat-btn" data-id="travel">여행</button>
-      <button class="cat-btn" data-id="essay">에세이</button>
-    </nav>
+  <main class="container" id="result" hidden>
 
-    <div class="result-head">
-      <h2 id="resultTitle">추천 도서</h2>
-      <span class="result-count" id="resultCount"></span>
-    </div>
+    <section class="summary-card">
+      <div class="summary-main">
+        <div class="daymaster-ring" id="dmRing">
+          <span class="dm-gan" id="dmGan">甲</span>
+          <span class="dm-zhi" id="dmZhi">子</span>
+          <span class="dm-label">일주</span>
+        </div>
+        <div class="summary-text">
+          <div class="summary-title">
+            <span id="subjectName">당신</span>의 사주
+          </div>
+          <p class="summary-sub" id="summarySub"></p>
+          <div class="chips" id="chips"></div>
+        </div>
+      </div>
+    </section>
 
-    <div id="notice" class="notice hidden"></div>
+    <section class="board-card">
+      <div class="card-head">
+        <h2>사주 만세력</h2>
+        <span class="card-note">시주 · 일주 · 월주 · 년주</span>
+      </div>
+      <div class="saju-board" id="sajuBoard"></div>
+      <div class="board-legend">
+        <span><i class="dot" style="--c:#2e7d32"></i>목</span>
+        <span><i class="dot" style="--c:#d84315"></i>화</span>
+        <span><i class="dot" style="--c:#8d6e63"></i>토</span>
+        <span><i class="dot" style="--c:#455a64"></i>금</span>
+        <span><i class="dot" style="--c:#1565c0"></i>수</span>
+      </div>
+    </section>
 
-    <div id="bookGrid" class="book-grid"></div>
+    <section class="board-card">
+      <div class="card-head">
+        <h2>오행 분포</h2>
+        <span class="card-note" id="wuxingNote"></span>
+      </div>
+      <div class="wuxing-bars" id="wuxingBars"></div>
+    </section>
 
-    <div id="loading" class="loading hidden">
-      <span class="spinner"></span>
-      <p>책을 찾는 중입니다...</p>
-    </div>
+    <section class="board-card">
+      <div class="card-head">
+        <h2>일주 특성</h2>
+        <span class="card-note" id="dayPillarName"></span>
+      </div>
+      <div class="analysis-text" id="dayMasterText"></div>
+    </section>
 
-    <div id="emptyState" class="empty-state hidden">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"/>
-        <path d="m21 21-4.35-4.35"/>
-      </svg>
-      <p>검색 결과가 없습니다. 다른 검색어를 입력해보세요.</p>
-    </div>
+    <section class="analysis-grid">
+      <article class="board-card">
+        <div class="card-head"><h2>성격 &amp; 강점</h2></div>
+        <div class="analysis-text" id="personalityText"></div>
+      </article>
+      <article class="board-card">
+        <div class="card-head"><h2>약점 &amp; 주의점</h2></div>
+        <div class="analysis-text" id="weaknessText"></div>
+      </article>
+      <article class="board-card">
+        <div class="card-head"><h2>재물운 &amp; 직업운</h2></div>
+        <div class="analysis-text" id="wealthText"></div>
+      </article>
+      <article class="board-card">
+        <div class="card-head"><h2>건강운</h2></div>
+        <div class="analysis-text" id="healthText"></div>
+      </article>
+      <article class="board-card">
+        <div class="card-head"><h2>애정 &amp; 배우자 운</h2></div>
+        <div class="analysis-text" id="loveText"></div>
+      </article>
+      <article class="board-card">
+        <div class="card-head"><h2>신강·신약 진단</h2></div>
+        <div class="analysis-text" id="strengthText"></div>
+      </article>
+    </section>
+
+    <section class="board-card remedy-card">
+      <div class="card-head">
+        <h2>오행 보완 조언</h2>
+        <span class="card-note" id="remedyNote"></span>
+      </div>
+      <div class="remedy-grid" id="remedyGrid"></div>
+    </section>
+
+    <p class="disclaimer">
+      본 결과는 전통 명리학 원리에 따라 자동으로 계산된 참고용 해석이며, 개인의 선택을 강제하지 않습니다. 재미와 자기 이해의 목적으로만 활용해 주세요.
+    </p>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p>책모아 - 도서 데이터는 Google Books API에서 제공됩니다.</p>
+      <p>명리사주 · 사주 계산은 전통 절기(24절기)와 율력(만세력)에 근거합니다.</p>
     </div>
   </footer>
 
-  <div id="cartOverlay" class="overlay hidden"></div>
-
-  <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
-    <div class="cart-header">
-      <h3>장바구니</h3>
-      <button class="icon-btn" id="closeCartBtn" aria-label="장바구니 닫기">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M18 6 6 18M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
-    <div class="cart-body" id="cartItems"></div>
-    <div class="cart-empty hidden" id="cartEmpty">
-      <p>장바구니가 비어 있습니다.</p>
-    </div>
-    <div class="cart-footer">
-      <div class="cart-total-row">
-        <span>총 결제 금액</span>
-        <span class="cart-total" id="cartTotal">0원</span>
-      </div>
-      <button class="checkout-btn" id="checkoutBtn">결제하기</button>
-    </div>
-  </aside>
-
-  <div id="detailModal" class="modal-overlay hidden">
-    <div class="modal" id="detailContent"></div>
-  </div>
-
-  <div id="checkoutModal" class="modal-overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>주문/결제</h3>
-        <button class="icon-btn" id="closeCheckoutBtn" aria-label="결제 닫기">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M18 6 6 18M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div id="checkoutSummary" class="checkout-summary"></div>
-        <form id="checkoutForm">
-          <label>이름
-            <input type="text" id="coName" required placeholder="홍길동">
-          </label>
-          <label>연락처
-            <input type="tel" id="coPhone" required placeholder="010-0000-0000">
-          </label>
-          <label>주소
-            <input type="text" id="coAddress" required placeholder="서울시 강남구 ...">
-          </label>
-          <label>요청사항 (선택)
-            <textarea id="coNote" rows="2" placeholder="배송 요청사항을 입력하세요"></textarea>
-          </label>
-          <button type="submit" class="checkout-btn full">주문 완료</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div id="successModal" class="modal-overlay hidden">
-    <div class="modal modal-success">
-      <div class="success-icon">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-          <path d="M22 4 12 14.01l-3-3"/>
-        </svg>
-      </div>
-      <h3>주문이 완료되었습니다!</h3>
-      <p>주문해주셔서 감사합니다. 배송 안내를 곧 알려드리겠습니다.</p>
-      <button class="checkout-btn" id="successOkBtn">확인</button>
-    </div>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
-
+  <script src="lunar.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
